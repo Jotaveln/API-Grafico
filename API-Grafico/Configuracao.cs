@@ -6,7 +6,7 @@ namespace API_Grafico
     public static class Configuracao
     {
         public const string ConnectionString =
-            "";
+            "User=SYSDBA;Password=masterkey;Database=C:\\Arquivos\\Database\\lider\\DBNEGOCIUS_.FDB;DataSource=Tower;Port=3050;Dialect=3;Charset=NONE;";
 
 
         public static FbConnection CreateConnection()

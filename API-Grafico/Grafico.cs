@@ -39,7 +39,7 @@ namespace API_Grafico
             _rankingUseCase = new ObterRankingFornecedoresUseCase(
                 new VendaRepository(Configuracao.ConnectionString));
 
-            _timer.Interval = 10 * 60 * 1000; // 10 minutos
+            _timer.Interval = 1 * 60 * 1000; // 10 minutos -- trocar tempo aqui
             _timer.Tick += async (s, e) => await AtualizarRankingAsync();
 
             FormClosing += (s, e) => _timer.Stop();
@@ -196,7 +196,7 @@ namespace API_Grafico
 
             var serie = new Series("dados")
             {
-                ChartType = SeriesChartType.Bar,       // Bar = barras horizontais
+                ChartType = SeriesChartType.Column,       // Bar = barras horizontais
                 IsValueShownAsLabel = true,
                 LabelFormat = formatoValor,
                 Font = new Font("Segoe UI", 10, FontStyle.Bold),
@@ -210,9 +210,9 @@ namespace API_Grafico
             return chart;
         }
 
-        // ---------------------------------------------------------------
+       
         // PERÍODO: BASEADO NAS DATAS SELECIONADAS
-        // ---------------------------------------------------------------
+       
         // fimExclusivo = dia seguinte ao dtpFim para incluir o dia final inteiro na consulta
         private (DateTime inicio, DateTime fimExclusivo) PeriodoSelecionado()
         {
@@ -229,9 +229,9 @@ namespace API_Grafico
             return (inicio, fim.AddDays(1));
         }
 
-        // ---------------------------------------------------------------
+
         // ATUALIZAÇÃO DOS DADOS
-        // ---------------------------------------------------------------
+       
         private async Task AtualizarRankingAsync()
         {
             if (_carregando) return;
