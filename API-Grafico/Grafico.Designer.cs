@@ -1,6 +1,6 @@
 ﻿namespace API_Grafico
 {
-    partial class Form1
+    partial class Grafico
     {
         /// <summary>
         ///  Required designer variable.
