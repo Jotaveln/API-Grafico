@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -10,8 +9,6 @@ using System.Windows.Forms.DataVisualization.Charting;
 using API_Grafico.DTO;
 using API_Grafico.Repositories;
 using API_Grafico.UseCases;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace API_Grafico
 {
@@ -24,12 +21,8 @@ namespace API_Grafico
         private readonly ObterRankingFornecedoresUseCase _rankingUseCase;
         private bool _carregando;
 
-        private Chart chartRanking;
+        // Único controle criado em código (os demais já existem no designer)
         private Label lblStatus;
-        private DateTimePicker dtpInicio;
-        private DateTimePicker dtpFim;
-        private Button btnFiltrar;
-        private Button btnMesAtual;
 
         public Grafico()
         {
@@ -39,7 +32,7 @@ namespace API_Grafico
             _rankingUseCase = new ObterRankingFornecedoresUseCase(
                 new VendaRepository(Configuracao.ConnectionString));
 
-            _timer.Interval = 1 * 60 * 1000; // 10 minutos -- trocar tempo aqui
+            _timer.Interval = 10 * 60 * 1000; // 10 minutos -- trocar tempo aqui
             _timer.Tick += async (s, e) => await AtualizarRankingAsync();
 
             FormClosing += (s, e) => _timer.Stop();
@@ -47,13 +40,27 @@ namespace API_Grafico
 
         private async void Form1_Load(object sender, EventArgs e)
         {
-            _timer.Start();                 
-            await AtualizarRankingAsync();  
+            _timer.Start();
+            await AtualizarRankingAsync();
         }
 
-       
+
+        private async void Buscar_Click(object sender, EventArgs e)
+        {
+            await AtualizarRankingAsync();
+        }
+
+        private async void MesAtual_Click(object sender, EventArgs e)
+        {
+            var agora = DateTime.Today;
+            var inicioMes = new DateTime(agora.Year, agora.Month, 1);
+            dateInicio.Value = inicioMes;
+            dateFim.Value = inicioMes.AddMonths(1).AddDays(-1);
+            await AtualizarRankingAsync();
+        }
+
         // DESIGN DA TELA
-       
+
         private void MontarTela()
         {
             Text = "Ranking de Fornecedores";
@@ -65,7 +72,6 @@ namespace API_Grafico
             var primeiroDiaMes = new DateTime(hoje.Year, hoje.Month, 1);
             var ultimoDiaMes = primeiroDiaMes.AddMonths(1).AddDays(-1);
 
-            // Barra superior com filtro de data início e fim
             var pnlTopo = new Panel
             {
                 Dock = DockStyle.Top,
@@ -82,15 +88,6 @@ namespace API_Grafico
                 Location = new Point(12, 14)
             };
 
-            dtpInicio = new DateTimePicker
-            {
-                Format = DateTimePickerFormat.Short, // dd/MM/yyyy
-                Font = new Font("Segoe UI", 10),
-                Width = 115,
-                Location = new Point(98, 10),
-                Value = primeiroDiaMes
-            };
-
             var lblFim = new Label
             {
                 Text = "Data Fim:",
@@ -99,54 +96,40 @@ namespace API_Grafico
                 Location = new Point(225, 14)
             };
 
-            dtpFim = new DateTimePicker
-            {
-                Format = DateTimePickerFormat.Short, // dd/MM/yyyy
-                Font = new Font("Segoe UI", 10),
-                Width = 115,
-                Location = new Point(298, 10),
-                Value = ultimoDiaMes
-            };
+            dateInicio.Format = DateTimePickerFormat.Short; 
+            dateInicio.Font = new Font("Segoe UI", 10);
+            dateInicio.Width = 115;
+            dateInicio.Location = new Point(98, 10);
+            dateInicio.Value = primeiroDiaMes;
 
-            btnFiltrar = new Button
-            {
-                Text = "Filtrar",
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                Height = 28,
-                Width = 85,
-                Location = new Point(428, 10),
-                BackColor = Color.SteelBlue,
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
-            btnFiltrar.FlatAppearance.BorderSize = 0;
-            btnFiltrar.Click += async (s, e) => await AtualizarRankingAsync();
+            dateFim.Format = DateTimePickerFormat.Short; 
+            dateFim.Font = new Font("Segoe UI", 10);
+            dateFim.Width = 115;
+            dateFim.Location = new Point(298, 10);
+            dateFim.Value = ultimoDiaMes;
 
-            btnMesAtual = new Button
-            {
-                Text = "Mês Atual",
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                Height = 28,
-                Width = 95,
-                Location = new Point(522, 10),
-                BackColor = Color.White,
-                FlatStyle = FlatStyle.System
-            };
-            btnMesAtual.Click += async (s, e) =>
-            {
-                var agora = DateTime.Today;
-                var inicioMes = new DateTime(agora.Year, agora.Month, 1);
-                dtpInicio.Value = inicioMes;
-                dtpFim.Value = inicioMes.AddMonths(1).AddDays(-1);
-                await AtualizarRankingAsync();
-            };
+            Buscar.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            Buscar.Height = 28;
+            Buscar.Width = 85;
+            Buscar.Location = new Point(428, 10);
+            Buscar.BackColor = Color.SteelBlue;
+            Buscar.ForeColor = Color.White;
+            Buscar.FlatStyle = FlatStyle.Flat;
+            Buscar.FlatAppearance.BorderSize = 0;
+
+            MesAtual.Font = new Font("Segoe UI", 9, FontStyle.Bold);
+            MesAtual.Height = 28;
+            MesAtual.Width = 95;
+            MesAtual.Location = new Point(522, 10);
+            MesAtual.BackColor = Color.White;
+            MesAtual.FlatStyle = FlatStyle.System;
 
             pnlTopo.Controls.Add(lblInicio);
-            pnlTopo.Controls.Add(dtpInicio);
+            pnlTopo.Controls.Add(dateInicio);
             pnlTopo.Controls.Add(lblFim);
-            pnlTopo.Controls.Add(dtpFim);
-            pnlTopo.Controls.Add(btnFiltrar);
-            pnlTopo.Controls.Add(btnMesAtual);
+            pnlTopo.Controls.Add(dateFim);
+            pnlTopo.Controls.Add(Buscar);
+            pnlTopo.Controls.Add(MesAtual);
 
             lblStatus = new Label
             {
@@ -158,37 +141,37 @@ namespace API_Grafico
                 Text = "Carregando..."
             };
 
-            chartRanking = CriarRanking("chartRanking",
+            ConfigurarRanking(RankingFornecedores,
                 "Faturamento líquido por fornecedor", "C0");
 
-            // Fill primeiro, Top e Bottom depois
-            Controls.Add(chartRanking);
             Controls.Add(pnlTopo);
             Controls.Add(lblStatus);
+            RankingFornecedores.Dock = DockStyle.Fill;
+            RankingFornecedores.BringToFront();
         }
 
-        private Chart CriarRanking(string nome, string tituloBase, string formatoValor)
+        private void ConfigurarRanking(Chart chart, string tituloBase, string formatoValor)
         {
-            var chart = new Chart
-            {
-                Name = nome,
-                Dock = DockStyle.Fill,
-                BackColor = Color.White,
-                Margin = new Padding(6),
-                Tag = tituloBase
-            };
+            chart.BackColor = Color.White;
+            chart.Margin = new Padding(6);
+            chart.Tag = tituloBase;
+
+            chart.ChartAreas.Clear();
+            chart.Series.Clear();
+            chart.Legends.Clear();
+            chart.Titles.Clear();
 
             var area = new ChartArea("area");
-            area.AxisX.IsReversed = true;              // 1º lugar no topo
-            area.AxisX.Interval = 1;                   // mostra todos os nomes
+            area.AxisX.IsReversed = true;              
+            area.AxisX.Interval = 1;                   
             area.AxisX.MajorGrid.Enabled = false;
             area.AxisX.MajorTickMark.Enabled = false;
             area.AxisX.LabelStyle.Font = new Font("Segoe UI", 10, FontStyle.Bold);
 
             area.AxisY.MajorGrid.Enabled = false;
             area.AxisY.MajorTickMark.Enabled = false;
-            area.AxisY.LabelStyle.Enabled = false;     // esconde os números do eixo Y
-            area.AxisY.LineWidth = 0;                  // remove a linha preta de cima
+            area.AxisY.LabelStyle.Enabled = false;     
+            area.AxisY.LineWidth = 0;                  
             chart.ChartAreas.Add(area);
 
             chart.Titles.Add(new Title(tituloBase, Docking.Top,
@@ -196,42 +179,34 @@ namespace API_Grafico
 
             var serie = new Series("dados")
             {
-                ChartType = SeriesChartType.Column,       // Bar = barras horizontais
+                ChartType = SeriesChartType.Column,    
                 IsValueShownAsLabel = true,
                 LabelFormat = formatoValor,
                 Font = new Font("Segoe UI", 10, FontStyle.Bold),
                 Color = Color.SteelBlue
             };
-            serie["PointWidth"] = "0.65";              // espaço entre cada barra horizontal
-            serie["BarLabelStyle"] = "Outside";        // valor escrito na ponta direita da barra
+            serie["PointWidth"] = "0.65";              
+            serie["BarLabelStyle"] = "Outside";        
 
             chart.Series.Add(serie);
-
-            return chart;
         }
 
-       
-        // PERÍODO: BASEADO NAS DATAS SELECIONADAS
-       
-        // fimExclusivo = dia seguinte ao dtpFim para incluir o dia final inteiro na consulta
         private (DateTime inicio, DateTime fimExclusivo) PeriodoSelecionado()
         {
-            var inicio = dtpInicio.Value.Date;
-            var fim = dtpFim.Value.Date;
+            var inicio = dateInicio.Value.Date;
+            var fim = dateFim.Value.Date;
 
             if (inicio > fim)
             {
-                // Se a data inicial for maior que a final, ajusta automaticamente
+                
                 fim = inicio;
-                dtpFim.Value = fim;
+                dateFim.Value = fim;
             }
 
             return (inicio, fim.AddDays(1));
         }
 
-
-        // ATUALIZAÇÃO DOS DADOS
-       
+        
         private async Task AtualizarRankingAsync()
         {
             if (_carregando) return;
@@ -249,7 +224,7 @@ namespace API_Grafico
 
                 var dados = await Task.Run(() => _rankingUseCase.ExecutarAsync(inicio, fimExclusivo));
 
-                PreencherRanking(chartRanking, dados, d => d.Total, periodoTexto);
+                PreencherRanking(RankingFornecedores, dados, d => d.Total, periodoTexto);
 
                 string aviso = dados.Count == 0 ? "   |   Nenhum dado encontrado no período" : "";
 
@@ -269,20 +244,24 @@ namespace API_Grafico
                 AlternarControlesFiltro(true);
             }
         }
+
         private void AlternarControlesFiltro(bool habilitado)
         {
-            dtpInicio.Enabled = habilitado;
-            dtpFim.Enabled = habilitado;
-            btnFiltrar.Enabled = habilitado;
-            btnMesAtual.Enabled = habilitado;
+            dateInicio.Enabled = habilitado;
+            dateFim.Enabled = habilitado;
+            Buscar.Enabled = habilitado;
+            MesAtual.Enabled = habilitado;
         }
-        // Ordena pela métrica escolhida (maior primeiro) e mostra só os TopN
+
+        
         private void PreencherRanking(Chart chart, IEnumerable<FornecedorVendaDto> dados,
-                                 Func<FornecedorVendaDto, double> metrica, string periodoTexto)
+                                      Func<FornecedorVendaDto, double> metrica, string periodoTexto)
         {
             chart.Titles[0].Text = $"{chart.Tag} ({periodoTexto})";
             var serie = chart.Series["dados"];
+            serie.LabelFormat = "C2"; 
             serie.Points.Clear();
+
             var ranking = dados.OrderByDescending(metrica).Take(TopN).ToList();
             for (int i = 0; i < ranking.Count; i++)
             {
@@ -290,23 +269,26 @@ namespace API_Grafico
                 serie.Points[idx].AxisLabel = $"{i + 1}º {Truncar(ranking[i].Nome, 30)}";
                 serie.Points[idx].Color = CorDoRanking(i);
             }
+
             var area = chart.ChartAreas["area"];
             area.RecalculateAxesScale();
             double maxValor = ranking.Any() ? ranking.Max(metrica) : 0;
             area.AxisY.Maximum = maxValor > 0 ? maxValor * 1.15 : 100;
         }
+
         private static string Truncar(string texto, int max)
         {
             texto = (texto ?? string.Empty).Trim();
             return texto.Length <= max ? texto : texto.Substring(0, max - 1) + "…";
         }
+
         private Color CorDoRanking(int posicao)
         {
             switch (posicao)
             {
-                case 0: return Color.FromArgb(240, 180, 0);    // ouro
-                case 1: return Color.FromArgb(150, 150, 160);  // prata
-                case 2: return Color.FromArgb(200, 125, 50);   // bronze
+                case 0: return Color.FromArgb(240, 180, 0);    
+                case 1: return Color.FromArgb(150, 150, 160);  
+                case 2: return Color.FromArgb(200, 125, 50);   
                 default: return Color.SteelBlue;
             }
         }
