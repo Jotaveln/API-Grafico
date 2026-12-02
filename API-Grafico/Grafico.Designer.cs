@@ -28,6 +28,9 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.Windows.Forms.DataVisualization.Charting.ChartArea chartArea1 = new System.Windows.Forms.DataVisualization.Charting.ChartArea();
+            System.Windows.Forms.DataVisualization.Charting.Legend legend1 = new System.Windows.Forms.DataVisualization.Charting.Legend();
+            System.Windows.Forms.DataVisualization.Charting.Series series1 = new System.Windows.Forms.DataVisualization.Charting.Series();
             System.Windows.Forms.DataVisualization.Charting.ChartArea chartArea2 = new System.Windows.Forms.DataVisualization.Charting.ChartArea();
             System.Windows.Forms.DataVisualization.Charting.Legend legend2 = new System.Windows.Forms.DataVisualization.Charting.Legend();
             System.Windows.Forms.DataVisualization.Charting.Series series2 = new System.Windows.Forms.DataVisualization.Charting.Series();
@@ -36,7 +39,11 @@
             dateFim = new DateTimePicker();
             Buscar = new Button();
             MesAtual = new Button();
+            RankingProdutos = new System.Windows.Forms.DataVisualization.Charting.Chart();
+            tableLayoutPanel1 = new TableLayoutPanel();
             ((System.ComponentModel.ISupportInitialize)RankingFornecedores).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)RankingProdutos).BeginInit();
+            tableLayoutPanel1.SuspendLayout();
             SuspendLayout();
             // 
             // dateInicio
@@ -48,17 +55,17 @@
             // 
             // RankingFornecedores
             // 
-            chartArea2.Name = "ChartArea1";
-            RankingFornecedores.ChartAreas.Add(chartArea2);
-            legend2.Name = "Legend1";
-            RankingFornecedores.Legends.Add(legend2);
-            RankingFornecedores.Location = new Point(259, 171);
+            chartArea1.Name = "ChartArea1";
+            RankingFornecedores.ChartAreas.Add(chartArea1);
+            legend1.Name = "Legend1";
+            RankingFornecedores.Legends.Add(legend1);
+            RankingFornecedores.Location = new Point(504, 3);
             RankingFornecedores.Name = "RankingFornecedores";
-            series2.ChartArea = "ChartArea1";
-            series2.Legend = "Legend1";
-            series2.Name = "Series1";
-            RankingFornecedores.Series.Add(series2);
-            RankingFornecedores.Size = new Size(496, 300);
+            series1.ChartArea = "ChartArea1";
+            series1.Legend = "Legend1";
+            series1.Name = "Series1";
+            RankingFornecedores.Series.Add(series1);
+            RankingFornecedores.Size = new Size(495, 268);
             RankingFornecedores.TabIndex = 1;
             RankingFornecedores.Text = "chart1";
             // 
@@ -89,20 +96,53 @@
             MesAtual.UseVisualStyleBackColor = true;
             MesAtual.Click += MesAtual_Click;
             // 
+            // RankingProdutos
+            // 
+            chartArea2.Name = "ChartArea1";
+            RankingProdutos.ChartAreas.Add(chartArea2);
+            legend2.Name = "Legend1";
+            RankingProdutos.Legends.Add(legend2);
+            RankingProdutos.Location = new Point(3, 3);
+            RankingProdutos.Name = "RankingProdutos";
+            series2.ChartArea = "ChartArea1";
+            series2.Legend = "Legend1";
+            series2.Name = "Series1";
+            RankingProdutos.Series.Add(series2);
+            RankingProdutos.Size = new Size(495, 268);
+            RankingProdutos.TabIndex = 5;
+            RankingProdutos.Text = "chart1";
+            // 
+            // tableLayoutPanel1
+            // 
+            tableLayoutPanel1.ColumnCount = 2;
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableLayoutPanel1.Controls.Add(RankingProdutos, 0, 0);
+            tableLayoutPanel1.Controls.Add(RankingFornecedores, 1, 0);
+            tableLayoutPanel1.Location = new Point(12, 58);
+            tableLayoutPanel1.Name = "tableLayoutPanel1";
+            tableLayoutPanel1.RowCount = 2;
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 47.1559639F));
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 52.8440361F));
+            tableLayoutPanel1.Size = new Size(1002, 583);
+            tableLayoutPanel1.TabIndex = 6;
+            // 
             // Grafico
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1043, 672);
+            Controls.Add(tableLayoutPanel1);
             Controls.Add(MesAtual);
             Controls.Add(Buscar);
             Controls.Add(dateFim);
-            Controls.Add(RankingFornecedores);
             Controls.Add(dateInicio);
             Name = "Grafico";
             Text = "Form1";
             Load += Form1_Load;
             ((System.ComponentModel.ISupportInitialize)RankingFornecedores).EndInit();
+            ((System.ComponentModel.ISupportInitialize)RankingProdutos).EndInit();
+            tableLayoutPanel1.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -113,5 +153,7 @@
         private DateTimePicker dateFim;
         private Button Buscar;
         private Button MesAtual;
+        private System.Windows.Forms.DataVisualization.Charting.Chart RankingProdutos;
+        private TableLayoutPanel tableLayoutPanel1;
     }
 }

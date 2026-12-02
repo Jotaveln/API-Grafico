@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using API_Grafico.DTO;
 
-using API_Grafico.Repositories;
+using API_Grafico.Repository;
 
 namespace API_Grafico.UseCases
 {

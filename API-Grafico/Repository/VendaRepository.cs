@@ -2,21 +2,23 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using API_Grafico.DTO;
-using API_Grafico.DTO;
 using Dapper;
 using FirebirdSql.Data.FirebirdClient;
 
-namespace API_Grafico.Repositories
+namespace API_Grafico.Repository
 {
     public class VendaRepository : IVendaRepository
     {
-        private const string FiltroVenda =
+        
+        // FORNECEDORES
+      
+        private const string FiltroVendaFornecedor =
             "CFOP.CFOFG_VENDA = 'S' AND CFOP.CFOFG_NEGOCIAR = 'N'";
 
-        private const string FiltroDevolucao =
+        private const string FiltroDevolucaoFornecedor =
             "CFOP.CFOFG_DEVOLUCAO = 'S' AND CFOP.CFOFG_NEGOCIAR = 'N'";
 
-        private const string SqlBase = @"
+        private const string SqlFornecedorBase = @"
 SELECT FORN.ISN_FORNECEDOR AS Id,
        FORN.FORCN_FORNECEDOR AS CodigoExterno,
        FORN.FORNM_FORNECEDOR AS Nome,
@@ -49,11 +51,74 @@ WHERE PED.PEDDT_TRANSFERENCIA >= @Inicio AND
       TPED.TIPFG_AVARIA_ACERTO = 'N'
 GROUP BY FORN.ISN_FORNECEDOR, FORN.FORCN_FORNECEDOR, FORN.FORNM_FORNECEDOR";
 
-        private static readonly string SqlVenda =
-            SqlBase.Replace("{FILTRO_CFOP}", FiltroVenda);
+        private static readonly string SqlVendaFornecedor =
+            SqlFornecedorBase.Replace("{FILTRO_CFOP}", FiltroVendaFornecedor);
 
-        private static readonly string SqlDevolucao =
-            SqlBase.Replace("{FILTRO_CFOP}", FiltroDevolucao);
+        private static readonly string SqlDevolucaoFornecedor =
+            SqlFornecedorBase.Replace("{FILTRO_CFOP}", FiltroDevolucaoFornecedor);
+
+    
+        // PRODUTOS
+      
+        private const string SqlVendaProduto = @"
+SELECT PROD.PROCC_PRODUTO AS Codigo,
+       PROD.PRODS_PRODUTO AS Nome,
+       CL.CLADS_CLASSIFICACAO AS Marca,
+       CAST(SUM(IPED.IPEQT_QUANTIDADE * (IPED.IPEVL_UNITARIO + IPED.IPEVL_ACRESCIMO - IPED.IPEVL_DESCONTO) * (1 - (IPED.IPEPR_DESCPED / 100))) AS DOUBLE PRECISION) AS Total,
+       CAST(SUM(IPED.IPEQT_QUANTIDADE) AS DOUBLE PRECISION) AS Quantidade,
+       PROD.PROQT_CAIXA_FECHADA AS QtdCaixaFechada,
+       PROD.PROQT_UNIDADE_VENDA AS QtdUnidadeVenda,
+       COUNT(PED.PEDCN_PEDIDO) AS QtdPedidos,
+       CAST(SUM(PROVL_PESO) AS DOUBLE PRECISION) AS PesoLiquido
+FROM T_PEDIDO PED
+JOIN T_ITEM_PEDIDO IPED ON (IPED.ISN_PEDIDO = PED.ISN_PEDIDO)
+JOIN T_PRODUTO PROD ON (PROD.ISN_PRODUTO = IPED.ISN_PRODUTO)
+JOIN T_CFOP CFOP ON (CFOP.ISN_CFOP = PED.ISN_CFOP)
+JOIN T_TIPO_PRODUTO TPRO ON (PROD.ISN_TIPO_PRODUTO = TPRO.ISN_TIPO_PRODUTO)
+JOIN T_GRUPO GRUP ON (GRUP.ISN_GRUPO = PROD.ISN_GRUPO)
+JOIN T_FORNECEDOR FORN ON (FORN.ISN_FORNECEDOR = PROD.ISN_FORNECEDOR)
+JOIN T_REPRESENTANTE REP ON (REP.ISN_REPRESENTANTE = PED.ISN_REPRESENTANTE)
+JOIN T_EQUIPE_VENDA EQP ON (EQP.ISN_EQUIPE_VENDA = REP.ISN_EQUIPE_VENDA)
+JOIN T_SUPERVISOR SUP ON (SUP.ISN_SUPERVISOR = EQP.ISN_SUPERVISOR)
+JOIN T_TIPO_PEDIDO TP ON (PED.ISN_TIPO_PEDIDO = TP.ISN_TIPO_PEDIDO)
+JOIN T_FORMA_PAGAMENTO FP1 ON (FP1.ISN_FORMA_PAGAMENTO = PED.ISN_FORMA_PAGAMENTO)
+INNER JOIN T_CLASSIFICACAO CL ON (CL.ISN_CLASSIFICACAO = PROD.ISN_CLASSIFICACAO)
+WHERE TPRO.TPFG_TIPO_PRODUTO = 'V' AND
+      CFOP.CFOFG_VENDA = 'S' AND
+      CFOP.CFOFG_DESTINO <> 'E' AND
+      FP1.FPACN_FORMA <> 'BN' AND
+      TP.TIPFG_ESTOQUE_LOJA = 'N' AND
+      TP.TIPFG_AVARIA_ACERTO = 'N' AND
+      PED.PEDDT_TRANSFERENCIA >= @Inicio AND
+      PED.PEDDT_TRANSFERENCIA < @Fim AND
+      PED.PEDFG_TRANSFERIDO = 'S'
+GROUP BY PROD.PROCC_PRODUTO, PROD.PRODS_PRODUTO, CL.CLADS_CLASSIFICACAO,
+         PROD.PROQT_CAIXA_FECHADA, PROD.PROQT_UNIDADE_VENDA";
+
+        private const string SqlDevolucaoProduto = @"
+SELECT PROD.PROCC_PRODUTO AS Codigo,
+       PROD.PRODS_PRODUTO AS Nome,
+       CAST(SUM(IPED.IPEQT_QUANTIDADE) AS DOUBLE PRECISION) AS Quantidade,
+       CAST(SUM(IPED.IPEQT_QUANTIDADE * (IPED.IPEVL_UNITARIO + IPED.IPEVL_ACRESCIMO - IPED.IPEVL_DESCONTO) * (1 - (IPED.IPEPR_DESCPED / 100))) AS DOUBLE PRECISION) AS Total
+FROM T_PEDIDO PED
+JOIN T_ITEM_PEDIDO IPED ON (PED.ISN_PEDIDO = IPED.ISN_PEDIDO)
+JOIN T_PRODUTO PROD ON (PROD.ISN_PRODUTO = IPED.ISN_PRODUTO)
+JOIN T_CFOP CFOP ON (CFOP.ISN_CFOP = PED.ISN_CFOP)
+JOIN T_TIPO_PRODUTO TPRO ON (PROD.ISN_TIPO_PRODUTO = TPRO.ISN_TIPO_PRODUTO)
+JOIN T_GRUPO GRUP ON (GRUP.ISN_GRUPO = PROD.ISN_GRUPO)
+JOIN T_FORNECEDOR FORN ON (FORN.ISN_FORNECEDOR = PROD.ISN_FORNECEDOR)
+JOIN T_REPRESENTANTE REP ON (REP.ISN_REPRESENTANTE = PED.ISN_REPRESENTANTE)
+JOIN T_EQUIPE_VENDA EQP ON (EQP.ISN_EQUIPE_VENDA = REP.ISN_EQUIPE_VENDA)
+JOIN T_FORMA_PAGAMENTO FP ON (FP.ISN_FORMA_PAGAMENTO = PED.ISN_FORMA_PAGAMENTO)
+WHERE PED.PEDDT_TRANSFERENCIA >= @Inicio AND
+      PED.PEDDT_TRANSFERENCIA < @Fim AND
+      PED.PEDFG_TRANSFERIDO = 'S' AND
+      TPRO.TPFG_TIPO_PRODUTO = 'V' AND
+      FP.FPACN_FORMA <> 'BN' AND
+      PED.ISN_FORNECEDOR IS NULL AND
+      CFOP.CFOFG_DEVOLUCAO = 'S' AND
+      CFOP.CFOFG_NEGOCIAR = 'N'
+GROUP BY PROD.PROCC_PRODUTO, PROD.PRODS_PRODUTO";
 
         private readonly string _connectionString;
 
@@ -63,17 +128,23 @@ GROUP BY FORN.ISN_FORNECEDOR, FORN.FORCN_FORNECEDOR, FORN.FORNM_FORNECEDOR";
         }
 
         public Task<IReadOnlyList<FornecedorVendaDto>> ObterVendasPorFornecedorAsync(DateTime inicio, DateTime fim)
-            => ExecutarAsync(SqlVenda, inicio, fim);
+            => ExecutarAsync<FornecedorVendaDto>(SqlVendaFornecedor, inicio, fim);
 
         public Task<IReadOnlyList<FornecedorVendaDto>> ObterDevolucoesPorFornecedorAsync(DateTime inicio, DateTime fim)
-            => ExecutarAsync(SqlDevolucao, inicio, fim);
+            => ExecutarAsync<FornecedorVendaDto>(SqlDevolucaoFornecedor, inicio, fim);
 
-        private async Task<IReadOnlyList<FornecedorVendaDto>> ExecutarAsync(string sql, DateTime inicio, DateTime fim)
+        public Task<IReadOnlyList<ProdutoVendaDto>> ObterVendasPorProdutoAsync(DateTime inicio, DateTime fim)
+            => ExecutarAsync<ProdutoVendaDto>(SqlVendaProduto, inicio, fim);
+
+        public Task<IReadOnlyList<ProdutoVendaDto>> ObterDevolucoesPorProdutoAsync(DateTime inicio, DateTime fim)
+            => ExecutarAsync<ProdutoVendaDto>(SqlDevolucaoProduto, inicio, fim);
+
+        private async Task<IReadOnlyList<T>> ExecutarAsync<T>(string sql, DateTime inicio, DateTime fim)
         {
             using var conn = new FbConnection(_connectionString);
             await conn.OpenAsync().ConfigureAwait(false);
 
-            var linhas = await conn.QueryAsync<FornecedorVendaDto>(
+            var linhas = await conn.QueryAsync<T>(
                 sql,
                 new { Inicio = inicio, Fim = fim },
                 commandTimeout: 120).ConfigureAwait(false);
